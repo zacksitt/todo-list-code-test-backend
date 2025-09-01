@@ -13,26 +13,35 @@ import { UpdateTaskDto } from './dto/update-task.dto';
 export class TaskService {
   constructor(@InjectModel(Task.name) private taskModel: Model<TaskDocument>) {}
 
-  async create(createTaskDto: CreateTaskDto): Promise<Task> {
+  async create(createTaskDto: CreateTaskDto, userId: string): Promise<Task> {
     try {
-      const createdTask = new this.taskModel(createTaskDto);
+      const createdTask = new this.taskModel({
+        ...createTaskDto,
+        createdBy: userId,
+      });
       return await createdTask.save();
     } catch {
       throw new InternalServerErrorException('Failed to create task');
     }
   }
 
-  async findAll(): Promise<Task[]> {
+  async findAll(userId: string): Promise<Task[]> {
     try {
-      return await this.taskModel.find().exec();
+      return await this.taskModel
+        .find({ createdBy: userId })
+        .populate('createdBy', 'name email')
+        .exec();
     } catch {
       throw new InternalServerErrorException('Failed to fetch tasks');
     }
   }
 
-  async findOne(id: string): Promise<Task> {
+  async findOne(id: string, userId: string): Promise<Task> {
     try {
-      const task = await this.taskModel.findById(id).exec();
+      const task = await this.taskModel
+        .findOne({ _id: id, createdBy: userId })
+        .populate('createdBy', 'name email')
+        .exec();
       if (!task) {
         throw new NotFoundException('Task not found');
       }
@@ -45,10 +54,17 @@ export class TaskService {
     }
   }
 
-  async update(id: string, updateTaskDto: UpdateTaskDto): Promise<Task> {
+  async update(
+    id: string,
+    updateTaskDto: UpdateTaskDto,
+    userId: string,
+  ): Promise<Task> {
     try {
       const task = await this.taskModel
-        .findByIdAndUpdate(id, updateTaskDto, { new: true })
+        .findOneAndUpdate({ _id: id, createdBy: userId }, updateTaskDto, {
+          new: true,
+        })
+        .populate('createdBy', 'name email')
         .exec();
       if (!task) {
         throw new NotFoundException('Task not found');
@@ -62,9 +78,11 @@ export class TaskService {
     }
   }
 
-  async remove(id: string): Promise<Task> {
+  async remove(id: string, userId: string): Promise<Task> {
     try {
-      const task = await this.taskModel.findByIdAndDelete(id).exec();
+      const task = await this.taskModel
+        .findOneAndDelete({ _id: id, createdBy: userId })
+        .exec();
       if (!task) {
         throw new NotFoundException('Task not found');
       }

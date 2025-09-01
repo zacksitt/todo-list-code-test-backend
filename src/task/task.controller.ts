@@ -9,6 +9,7 @@ import {
   HttpStatus,
   HttpCode,
   UseGuards,
+  Request,
 } from '@nestjs/common';
 import {
   ApiTags,
@@ -45,24 +46,27 @@ export class TaskController {
     type: TaskResponseDto,
   })
   @ApiResponse({ status: 400, description: 'Bad request' })
-  create(@Body() createTaskDto: CreateTaskDto) {
-    return this.taskService.create(createTaskDto);
+  create(
+    @Body() createTaskDto: CreateTaskDto,
+    @Request() req: { user: { _id: string } },
+  ) {
+    return this.taskService.create(createTaskDto, req.user._id);
   }
 
   @Get()
-  @ApiOperation({ summary: 'Get all tasks' })
+  @ApiOperation({ summary: 'Get all tasks for the authenticated user' })
   @ApiBearerAuth('JWT-auth')
   @ApiResponse({
     status: 200,
-    description: 'List of all tasks',
+    description: 'List of user tasks',
     type: TaskListResponseDto,
   })
-  findAll() {
-    return this.taskService.findAll();
+  findAll(@Request() req: { user: { _id: string } }) {
+    return this.taskService.findAll(req.user._id);
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Get a task by ID' })
+  @ApiOperation({ summary: 'Get a task by ID (user-specific)' })
   @ApiBearerAuth('JWT-auth')
   @ApiParam({ name: 'id', description: 'Task ID' })
   @ApiResponse({
@@ -71,8 +75,8 @@ export class TaskController {
     type: TaskResponseDto,
   })
   @ApiResponse({ status: 404, description: 'Task not found' })
-  findOne(@Param('id') id: string) {
-    return this.taskService.findOne(id);
+  findOne(@Param('id') id: string, @Request() req: { user: { _id: string } }) {
+    return this.taskService.findOne(id, req.user._id);
   }
 
   @Patch(':id')
@@ -91,8 +95,12 @@ export class TaskController {
   })
   @ApiResponse({ status: 404, description: 'Task not found' })
   @ApiResponse({ status: 400, description: 'Invalid update data' })
-  update(@Param('id') id: string, @Body() updateTaskDto: UpdateTaskDto) {
-    return this.taskService.update(id, updateTaskDto);
+  update(
+    @Param('id') id: string,
+    @Body() updateTaskDto: UpdateTaskDto,
+    @Request() req: { user: { _id: string } },
+  ) {
+    return this.taskService.update(id, updateTaskDto, req.user._id);
   }
 
   @Patch(':id/title')
@@ -122,8 +130,12 @@ export class TaskController {
   })
   @ApiResponse({ status: 404, description: 'Task not found' })
   @ApiResponse({ status: 400, description: 'Invalid title data' })
-  updateTitle(@Param('id') id: string, @Body() body: { title: string }) {
-    return this.taskService.update(id, { title: body.title });
+  updateTitle(
+    @Param('id') id: string,
+    @Body() body: { title: string },
+    @Request() req: { user: { _id: string } },
+  ) {
+    return this.taskService.update(id, { title: body.title }, req.user._id);
   }
 
   @Delete(':id')
@@ -137,7 +149,7 @@ export class TaskController {
     type: TaskResponseDto,
   })
   @ApiResponse({ status: 404, description: 'Task not found' })
-  remove(@Param('id') id: string) {
-    return this.taskService.remove(id);
+  remove(@Param('id') id: string, @Request() req: { user: { _id: string } }) {
+    return this.taskService.remove(id, req.user._id);
   }
 }

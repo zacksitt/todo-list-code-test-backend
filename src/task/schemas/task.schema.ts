@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
-import { Document } from 'mongoose';
+import { Document, Types } from 'mongoose';
 import { ApiProperty } from '@nestjs/swagger';
 
 export type TaskDocument = Task & Document;
@@ -25,6 +25,17 @@ export class Task {
   })
   @Prop({ default: false })
   completed: boolean;
+
+  @ApiProperty({
+    description: 'The user who created the task',
+    example: {
+      _id: '507f1f77bcf86cd799439012',
+      name: 'John Doe',
+      email: 'john@example.com'
+    },
+  })
+  @Prop({ type: Types.ObjectId, ref: 'User', required: true })
+  createdBy: Types.ObjectId;
 
   @ApiProperty({
     description: 'The date when the task was created',
